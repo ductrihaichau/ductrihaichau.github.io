@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chương Trình Mô Phỏng Sinh Học Phân Tử</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #111827;
+            color: #E5E7EB;
+        }
+        .container {
+            max-width: 900px;
+            margin: auto;
+            padding: 2rem;
+        }
+        .card {
+            background-color: #1F2937;
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .code-block {
+            background-color: #374151;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            font-family: 'Courier New', Courier, monospace;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            line-height: 1.5;
+            transition: all 0.3s ease-in-out;
+            margin-top: 0.5rem;
+            border: 2px solid transparent;
+        }
+        .code-block:hover {
+            border-color: #6366F1;
+        }
+        .highlight {
+            background-color: #6366F1;
+            color: #fff;
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #6366F1;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-green-800 text-gray-200 min-h-screen flex items-center justify-center">
+
+    <div class="container">
+        <!-- Vị trí logo -->
+        <div class="flex justify-center mb-6">
+            <img src="https://tse1.mm.bing.net/th/id/OIP.o3vRtQBJO4QgoB9OJynTOQHaHa?rs=1&pid=ImgDetMain&o=7&rm=3" alt="Logo Trường TH & THCS Đức Trí" class="h-24 w-auto">
+        </div>
+
+        <!-- Phần tiêu đề mới -->
+        <div class="card mb-8 text-center bg-gradient-to-r from-green-500 to-emerald-600">
+            <h1 class="text-4xl font-bold text-white mb-2">Chương Trình Mô Phỏng Phiên Mã và Dịch Mã</h1>
+            <h2 class="text-lg font-medium text-green-200">TRƯỜNG TH & THCS ĐỨC TRÍ</h2>
+            <h2 class="text-lg font-medium text-green-200">Sản phẩm của:Hồ Thanh Phong lớp 9/4<br>Phùng Phước Nguyên 9/4</h2>
+        </div>
+        
+        <!-- Phần mô phỏng phiên mã và dịch mã -->
+        <div class="card">
+            <h1 class="text-3xl font-bold text-center text-green-400 mb-6">Mô Phỏng Phiên Mã và Dịch Mã</h1>
+            <p class="text-center text-gray-400 mb-8">Nhập một chuỗi DNA (A, T, C, G) để xem quá trình tạo ra protein.</p>
+            
+            <div class="mb-6">
+                <input type="text" id="geneInput" placeholder="Ví dụ: TACCCGATCGGG" class="w-full p-3 rounded-lg bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div class="flex justify-center mb-8">
+                <button id="translateButton" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg transition-colors duration-300 transform hover:scale-105">
+                    Phiên dịch
+                </button>
+            </div>
+
+            <div id="results" class="space-y-6">
+                <!-- Các kết quả sẽ được hiển thị ở đây -->
+            </div>
+        </div>
+        
+        <!-- Kết quả phân tích gene tự động -->
+        <div class="card mt-8">
+            <div id="traitResults" class="mt-4">
+                <!-- Kết quả tính trạng sẽ được hiển thị tự động sau khi phiên dịch -->
+            </div>
+        </div>
+    </div>
+
+   <script>
+    const geneticCode = {
+        "ACC": "Threonine", "ACA": "Threonine", "ACG": "Threonine", "ACU": "Threonine",
+        "GUU": "Valine", "GUC": "Valine", "GUA": "Valine", "GUG": "Valine",
+        "GAG": "Glutamic acid", "GAA": "Glutamic acid",
+        "CAA": "Glutamine", "CAG": "Glutamine",
+        "UGC": "Cysteine", "UGG": "Tryptophan", "UGA": "Stop", "UAC": "Tyrosine", "UAU": "Tyrosine",
+        "CUU": "Leucine", "CUC": "Leucine", "CUA": "Leucine", "CUG": "Leucine",
+        "AAU": "Asparagine", "AAC": "Asparagine",
+        "AAA": "Lysine", "AAG": "Lysine",
+        "AGU": "Serine", "AGC": "Serine", "AGA": "Arginine", "AGG": "Arginine",
+        "GCU": "Alanine", "GCC": "Alanine", "GCA": "Alanine", "GCG": "Alanine",
+        "GGU": "Glycine", "GGC": "Glycine", "GGA": "Glycine", "GGG": "Glycine",
+        "CGU": "Arginine", "CGC": "Arginine", "CGA": "Arginine", "CGG": "Arginine",
+        "CCU": "Proline", "CCC": "Proline", "CCA": "Proline", "CCG": "Proline",
+        "AUU": "Isoleucine", "AUC": "Isoleucine", "AUA": "Isoleucine",
+        "AUG": "Methionine",
+        "CAU": "Histidine", "CAC": "Histidine",
+        "GAU": "Aspartic acid", "GAC": "Aspartic acid",
+        "UAA": "Stop", "UAG": "Stop"
+    };
+
+    const traitGeneMap = {
+        'TACCACCG': {
+            'hairColor': 'Tóc đen',
+            'hairTexture': 'Tóc xoăn',
+            'geneName': 'MC1R variant',
+            'characteristics': ['Sản xuất melanin cao', 'Bảo vệ tốt khỏi UV', 'Tóc xoăn tự nhiên'],
+            'phenotype': 'Kiểu gen này tạo ra tóc đen xoăn với khả năng chống tia UV tốt'
+        },
+        'TACCCTCG': {
+            'hairColor': 'Tóc đen',
+            'hairTexture': 'Tóc thẳng',
+            'geneName': 'EDAR variant',
+            'characteristics': ['Melanin cao', 'Cấu trúc tóc thẳng', 'Follicle dày'],
+            'phenotype': 'Tạo ra tóc đen thẳng với cấu trúc mạnh mẽ'
+        },
+        'TACCCG': {
+            'skinColor': 'Da vàng',
+            'geneName': 'SLC24A5 variant',
+            'characteristics': ['Melanin vừa phải', 'Sắc tố vàng', 'Thích nghi khí hậu ôn đới'],
+            'phenotype': 'Tạo ra màu da vàng đặc trưng của người châu Á'
+        },
+        'TACCGA': {
+            'skinColor': 'Da đen',
+            'geneName': 'MC1R + TYR',
+            'characteristics': ['Melanin rất cao', 'Bảo vệ UV tối đa', 'Sắc tố eumelanin'],
+            'phenotype': 'Tạo ra màu da đen với khả năng chống tia UV cao nhất'
+        },
+        'TACAAACGT': {
+            'eyeColor': 'Mắt xanh',
+            'geneName': 'HERC2-OCA2',
+            'characteristics': ['Melanin thấp trong mống mắt', 'Tán xạ ánh sáng Rayleigh', 'Nhạy cảm ánh sáng'],
+            'phenotype': 'Tạo ra màu mắt xanh do thiếu melanin và hiệu ứng tán xạ ánh sáng'
+        },
+        'TACAAATGT': {
+            'eyeColor': 'Mắt nâu',
+            'geneName': 'OCA2 dominant',
+            'characteristics': ['Melanin cao trong mống mắt', 'Bảo vệ tốt khỏi ánh sáng', 'Ổn định sắc tố'],
+            'phenotype': 'Tạo ra màu mắt nâu với lượng melanin cao, bảo vệ mắt khỏi ánh sáng mạnh'
+        },
+        'TACCGAATG': {
+            'height': 'Chiều cao trung bình',
+            'geneName': 'HMGA2 variant',
+            'characteristics': ['Điều hòa tăng trưởng bình thường', 'Phát triển cân đối', 'Gen kiểm soát chiều cao'],
+            'phenotype': 'Tạo ra chiều cao trung bình với sự phát triển cân đối của cơ thể'
+        },
+        'TACGGAATG': {
+            'height': 'Chiều cao cao',
+            'geneName': 'HMGA2 dominant',
+            'characteristics': ['Tăng cường tăng trưởng', 'Kéo dài xương', 'Hormone tăng trưởng cao'],
+            'phenotype': 'Tạo ra chiều cao vượt trội với sự phát triển mạnh mẽ của hệ xương'
+        },
+        'TACCCGATC': {
+            'metabolism': 'Trao đổi chất nhanh',
+            'geneName': 'FTO variant',
+            'characteristics': ['Đốt cháy năng lượng cao', 'Khó tăng cân', 'Trao đổi chất hiệu quả'],
+            'phenotype': 'Tạo ra trao đổi chất nhanh, giúp duy trì cân nặng ổn định'
+        },
+        'TACCCAATC': {
+            'metabolism': 'Trao đổi chất chậm',
+            'geneName': 'FTO recessive',
+            'characteristics': ['Đốt cháy năng lượng chậm', 'Dễ tích lũy mỡ', 'Cần kiểm soát chế độ ăn'],
+            'phenotype': 'Tạo ra trao đổi chất chậm, cần chú ý đến chế độ ăn uống và vận động'
+        }
+    };
+
+    function displayGeneCharacteristics(traits, method) {
+        const traitResultsDiv = document.getElementById('traitResults');
+        let characteristicsHtml = traits.characteristics.map(c => `<li>${c}</li>`).join('');
+
+        const htmlContent = `
+            <h3 class="text-xl font-semibold text-orange-400 mb-2">🧬 Phân Tích Gene</h3>
+            <div class="bg-gray-800 p-4 rounded-lg border border-orange-500 space-y-3">
+                <p><strong class="text-orange-300">Tên Gene:</strong> ${traits.geneName}</p>
+                <p><strong class="text-orange-300">Kiểu hình (Phenotype):</strong> ${traits.phenotype}</p>
+                <div>
+                    <strong class="text-orange-300">Đặc điểm chi tiết:</strong>
+                    <ul class="list-disc list-inside mt-2 pl-4 text-gray-300">
+                        ${characteristicsHtml}
+                    </ul>
+                </div>
+                <p class="text-xs text-gray-500 pt-2"><em>(Kết quả được xác định qua so sánh ${method === 'direct' ? 'chuỗi DNA trực tiếp' : 'chuỗi protein tương đồng'})</em></p>
+            </div>
+        `;
+        traitResultsDiv.innerHTML = htmlContent;
+    }
+
+    function getProteinFromGene(geneSequence) {
+        const dna = geneSequence.toUpperCase();
+        const rna = dna.split('').map(nucleotide => {
+            if (nucleotide === 'A') return 'U';
+            if (nucleotide === 'T') return 'A';
+            if (nucleotide === 'C') return 'G';
+            if (nucleotide === 'G') return 'C';
+        }).join('');
+
+        const startCodon = 'AUG';
+        let startIndex = rna.indexOf(startCodon);
+        if (startIndex === -1) return [];
+
+        const codingRna = rna.substring(startIndex);
+        let protein = [];
+        for (let i = 0; i < codingRna.length; i += 3) {
+            const codon = codingRna.substring(i, i + 3);
+            if (codon.length < 3) break;
+            const aminoAcid = geneticCode[codon];
+            if (aminoAcid) {
+                if (aminoAcid === "Stop") break;
+                protein.push(aminoAcid);
+            } else {
+                break;
+            }
+        }
+        return protein;
+    }
+
+    function analyzeGeneTraits(geneSequence) {
+        const traitResultsDiv = document.getElementById('traitResults');
+        traitResultsDiv.innerHTML = '';
+
+        const traits = traitGeneMap[geneSequence];
+        if (traits) {
+            displayGeneCharacteristics(traits, 'direct');
+            return;
+        }
+
+        const protein = getProteinFromGene(geneSequence);
+        if (protein.length === 0) {
+            traitResultsDiv.innerHTML = `
+                <div class="mt-6">
+                    <h3 class="text-xl font-semibold text-orange-400 mb-2">🧬 Phân Tích Gene</h3>
+                     <p class="text-gray-400">Không tìm thấy gene tương ứng hoặc chuỗi DNA không có codon khởi đầu hợp lệ để tạo protein.</p>
+                </div>`;
+            return;
+        }
+
+        let foundTrait = null;
+        for (const [gene, trait] of Object.entries(traitGeneMap)) {
+            const sampleProtein = getProteinFromGene(gene);
+            if (protein.join(',') === sampleProtein.join(',')) {
+                foundTrait = trait;
+                break;
+            }
+        }
+
+        if (foundTrait) {
+            displayGeneCharacteristics(foundTrait, 'protein');
+        } else {
+            // Tạo mô tả chi tiết cho từng amino acid trong protein
+            const proteinDetails = protein.map(amino => {
+                const aminoDescriptions = {
+                    'Threonine': 'Amino acid phân cực, tham gia vào quá trình phosphoryl hóa',
+                    'Valine': 'Amino acid không phân cực, quan trọng cho cấu trúc protein',
+                    'Glutamic acid': 'Amino acid tích điện âm, quan trọng trong hoạt động enzyme',
+                    'Glutamine': 'Amino acid phân cực, tham gia vào liên kết hydro',
+                    'Cysteine': 'Amino acid chứa lưu huỳnh, tạo liên kết disulfide',
+                    'Tryptophan': 'Amino acid không phân cực lớn nhất, quan trọng cho chức năng protein',
+                    'Tyrosine': 'Amino acid có nhóm phenol, tham gia vào truyền tín hiệu',
+                    'Leucine': 'Amino acid không phân cực, quan trọng cho cấu trúc protein',
+                    'Asparagine': 'Amino acid phân cực, tham gia vào liên kết hydro',
+                    'Lysine': 'Amino acid tích điện dương, quan trọng trong tương tác với DNA',
+                    'Serine': 'Amino acid phân cực, có thể được phosphoryl hóa',
+                    'Arginine': 'Amino acid tích điện dương mạnh, tham gia vào tương tác protein',
+                    'Alanine': 'Amino acid nhỏ, cung cấp tính linh hoạt cho cấu trúc protein',
+                    'Glycine': 'Amino acid nhỏ nhất, cung cấp tính linh hoạt tối đa',
+                    'Proline': 'Amino acid tạo khúc cua trong chuỗi protein',
+                    'Isoleucine': 'Amino acid không phân cực, quan trọng cho tính ổn định protein',
+                    'Methionine': 'Amino acid khởi đầu dịch mã, chứa lưu huỳnh',
+                    'Histidine': 'Amino acid tích điện dương ở pH sinh lý',
+                    'Aspartic acid': 'Amino acid tích điện âm, tham gia vào hoạt động enzyme'
+                };
+                return `${amino}: ${aminoDescriptions[amino] || 'Amino acid quan trọng trong cấu trúc protein'}`;
+            });
+
+            traitResultsDiv.innerHTML = `
+                <div class="mt-6">
+                    <h3 class="text-xl font-semibold text-orange-400 mb-2">🧬 Phân Tích Đặc Điểm</h3>
+                    <div class="bg-gray-800 p-4 rounded-lg border border-orange-500 space-y-3">
+                        <p><strong class="text-orange-300">Chuỗi Protein được tạo:</strong> ${protein.join(' → ')}</p>
+                        <div>
+                            <strong class="text-orange-300">Đặc điểm từng Amino Acid:</strong>
+                            <ul class="list-disc list-inside mt-2 pl-4 text-gray-300 space-y-1">
+                                ${proteinDetails.map(detail => `<li>${detail}</li>`).join('')}
+                            </ul>
+                        </div>
+                        <div class="mt-4 p-3 bg-gray-700 rounded-lg">
+                            <p class="text-gray-300"><strong class="text-orange-300">Chức năng tổng thể của Protein:</strong></p>
+                            <p class="text-gray-400 text-sm mt-1">Protein này được tạo từ ${protein.length} amino acid, có thể tham gia vào các quá trình sinh học như cấu trúc tế bào, hoạt động enzyme, hoặc điều hòa gene tùy thuộc vào trình tự cụ thể.</p>
+                        </div>
+                        <p class="text-xs text-gray-500 pt-2"><em>(Phân tích dựa trên chuỗi protein được dịch mã từ DNA)</em></p>
+                    </div>
+                </div>`;
+        }
+    }
+
+   
+    function setGeneExample(geneSequence) {
+        document.getElementById('geneInput').value = geneSequence;
+    
+        setTimeout(() => {
+            document.getElementById('translateButton').click();
+        }, 100);
+    }
+
+    document.getElementById('translateButton').addEventListener('click', () => {
+        const geneSequence = document.getElementById('geneInput').value.toUpperCase();
+        const resultsDiv = document.getElementById('results');
+        const traitResultsDiv = document.getElementById('traitResults');
+        resultsDiv.innerHTML = '';
+        traitResultsDiv.innerHTML = '';
+
+
+        if (!geneSequence) {
+            resultsDiv.innerHTML = '<p class="text-red-400 text-center">Vui lòng nhập một chuỗi gene.</p>';
+            return;
+        }
+        if (!/^[ATCG]+$/.test(geneSequence)) {
+            resultsDiv.innerHTML = '<p class="text-red-400 text-center">Đầu vào không hợp lệ. Vui lòng chỉ nhập A, T, C, G.</p>';
+            return;
+        }
+
+        const rnaSequence = geneSequence.split('').map(nucleotide => {
+            if (nucleotide === 'A') return 'U';
+            if (nucleotide === 'T') return 'A';
+            if (nucleotide === 'C') return 'G';
+            if (nucleotide === 'G') return 'C';
+        }).join('');
+
+        resultsDiv.innerHTML += `
+            <div>
+                <h3 class="text-xl font-semibold text-green-300 mb-2">1. Phiên mã</h3>
+                <p class="text-gray-400 mb-2">Chuỗi DNA:</p>
+                <pre class="code-block">${geneSequence}</pre>
+                <p class="text-gray-400 mt-4 mb-2">Chuỗi mRNA:</p>
+                <pre class="code-block">${rnaSequence}</pre>
+            </div>`;
+
+        const startCodon = 'AUG';
+        let startIndex = rnaSequence.indexOf(startCodon);
+
+        if (startIndex === -1) {
+            resultsDiv.innerHTML += `
+                <div class="mt-6">
+                    <h3 class="text-xl font-semibold text-green-300 mb-2">2. Dịch mã</h3>
+                    <p class="text-red-400">Không tìm thấy bộ ba mở đầu 'AUG'. Không thể dịch mã.</p>
+                </div>`;
+            analyzeGeneTraits(geneSequence);
+            return;
+        }
+
+        const codingRna = rnaSequence.substring(startIndex);
+        let translationResultHtml = '';
+        
+        for (let i = 0; i < codingRna.length; i += 3) {
+            const codon = codingRna.substring(i, i + 3);
+            if (codon.length < 3) break;
+
+            const aminoAcid = geneticCode[codon];
+            if (aminoAcid) {
+                const isLastCodon = i + 3 >= codingRna.length;
+                const nextCodon = codingRna.substring(i + 3, i + 6);
+                const isNextStop = geneticCode[nextCodon] === "Stop";
+
+                if (aminoAcid === "Stop") {
+                    translationResultHtml += `<span class="highlight">${codon} (${aminoAcid})</span>`;
+                    break;
+                } else {
+                    translationResultHtml += `<span class="highlight">${codon} (${aminoAcid})</span>`;
+                    if (!isLastCodon && !isNextStop && nextCodon.length === 3) {
+                         translationResultHtml += ` → `;
+                    }
+                }
+            } else {
+                translationResultHtml += `<span class="bg-red-500 text-white p-1 rounded-sm">${codon} (Không xác định)</span>`;
+                break;
+            }
+        }
+        
+        resultsDiv.innerHTML += `
+            <div class="mt-6">
+                <h3 class="text-xl font-semibold text-green-300 mb-2">2. Dịch mã</h3>
+                <p class="text-gray-400 mb-2">Chuỗi protein:</p>
+                <div class="code-block" style="word-break: break-all;">${translationResultHtml}</div>
+            </div>`;
+
+        analyzeGeneTraits(geneSequence);
+    });
+</script>
+</body>
+</html>
